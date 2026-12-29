@@ -7,8 +7,11 @@ the training-throughput ceiling. It's pure arithmetic on a model-supplied value
 through a live pod.
 """
 
+import os
+
 import pytest
 
+from mimoagent.environments.local import LocalEnvironment
 from mimoagent.tools.base import ToolException
 from mimoagent.tools.cc.bash import BashTool, BashToolConfig
 
@@ -94,3 +97,16 @@ def test_extract_command_strips_and_returns():
 def test_extract_command_rejects_empty():
     with pytest.raises(ToolException):
         BashTool._extract_command({"command": "   "})
+
+
+# ---- execute: background execution -----------------------------------------
+
+
+def test_background_execution():
+    tool = BashTool()
+    params = {"command": "sleep 2", "run_in_background": True}
+    result = tool.execute(params, {"env": LocalEnvironment()})
+
+    assert result.success
+    pid = int(result.output.split("process ")[1].split(".")[0])
+    os.kill(pid, 0)
